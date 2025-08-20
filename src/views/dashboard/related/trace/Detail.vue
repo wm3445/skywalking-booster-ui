@@ -11,11 +11,29 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License. -->
 <template>
+  <!-- 添加SIP时序图弹框 -->
+  <el-dialog
+      v-model="sipDialogVisible"
+      title="SIP时序图"
+      width="100%"
+      :destroy-on-close="true"
+      :close-on-click-modal="false"
+  >
+    <SipSequenceDiagram :messages="sipMessages" />
+  </el-dialog>
   <div class="trace-detail" v-loading="loading">
     <div class="trace-detail-wrapper clear" v-if="traceStore.currentTrace.endpointNames">
       <h5 class="mb-5 mt-0">
         <span class="vm">{{ traceStore.currentTrace.endpointNames[0] }}</span>
         <div class="trace-log-btn">
+          <el-button
+              size="small"
+              class="mr-10"
+              type="primary"
+              @click="showSipTimeline"
+          >
+            SIP时序图
+          </el-button>
           <el-button size="small" class="mr-10" type="primary" @click="searchTraceLogs">
             {{ t("viewLogs") }}
           </el-button>
@@ -102,6 +120,92 @@ limitations under the License. -->
   import { dateFormat } from "@/utils/dateFormat";
   import { useAppStoreWithOut } from "@/store/modules/app";
   import { WidgetType } from "@/views/dashboard/data";
+  import SipTimeline from "@/components/SipSequenceDiagram.vue";
+
+  // 添加SipEvent接口定义
+  interface SipEvent {
+    method: string;
+    sipFrom: string;
+    sipTo: string;
+    source: string;
+    target: string;
+    time: string;
+    content: string;
+  }
+
+  const sipMessages = [
+    {
+      "id": 1,
+      "time": "2025-08-19T16:30:45.222",
+      "from": "serverB",
+      "to": "ServiceC",
+      "content": "INVITE sip:1012@192.168.0.24:5060 SIP/2.0\nVia: SIP/2.0/UDP 192.168.0.201\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE",
+      "type": "INVITE",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+    {
+      "id": 2,
+      "time": "2025-08-19T16:30:45.111",
+      "from": "ServiceA",
+      "to": "serverB",
+      "content": "INVITE sip:1012@domain.com SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.131:5060\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE\nContent-Type: application/sdp",
+      "type": "INVITE",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+    {
+      "id": 3,
+      "time": "2025-08-19T16:30:45.777",
+      "from": "ServiceC",
+      "to": null,
+      "content": "INVITE sip:1012@domain.com SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.131:5060\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE\nContent-Type: application/sdp",
+      "type": "INVITE",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+    {
+      "id": 4,
+      "time": "2025-08-19T16:30:47.111",
+      "from": "ServiceC",
+      "to": "serverB",
+      "content": "INVITE sip:1012@domain.com SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.131:5060\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE\nContent-Type: application/sdp",
+      "type": "200",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+    {
+      "id": 5,
+      "time": "2025-08-19T16:30:47.111",
+      "from": "serverB",
+      "to": "ServiceA",
+      "content": "INVITE sip:1012@domain.com SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.131:5060\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE\nContent-Type: application/sdp",
+      "type": "BYE",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+
+    {
+      "id": 6,
+      "time": "2025-08-19T16:32:47.111",
+      "from": "serverB",
+      "to": "ServiceD",
+      "content": "INVITE sip:1012@domain.com SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.131:5060\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE\nContent-Type: application/sdp",
+      "type": "BYE",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+    {
+      "id": 7,
+      "time": "2025-08-19T16:40:47.111",
+      "from": "serverD",
+      "to": "ServiceA",
+      "content": "INVITE sip:1012@domain.com SIP/2.0\nVia: SIP/2.0/UDP 192.168.1.131:5060\nCall-ID: 8a7f6e5d4c3b@serviceA\nCSeq: 1 INVITE\nContent-Type: application/sdp",
+      "type": "BYE",
+      "iccCallId": "7376363663-3983838384-4040494-49049",
+      "sipCallId":""
+    },
+  ]
 
   const props = {
     serviceId: { type: String, default: "" },
@@ -111,6 +215,7 @@ limitations under the License. -->
     name: "TraceDetail",
     components: {
       ...graphs,
+      SipTimeline
     },
     props,
     setup(props) {
@@ -122,6 +227,13 @@ limitations under the License. -->
       const loading = ref<boolean>(false);
       const traceId = ref<string>("");
       const displayMode = ref<string>("List");
+
+      const sipDialogVisible = ref(false);
+      // 显示SIP时序图弹框
+      async function showSipTimeline() {
+        sipDialogVisible.value = true;
+
+      }
 
       function handleClick() {
         copy(traceId.value || traceStore.currentTrace.traceIds[0].value);
@@ -161,6 +273,9 @@ limitations under the License. -->
         loading,
         traceId,
         WidgetType,
+        sipDialogVisible,
+        showSipTimeline,
+        sipMessages
       };
     },
   });
